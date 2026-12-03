@@ -22,6 +22,10 @@ This section is mandatory only if a scheduler is used. It defines parameters tha
 
  - `shell` (optional): Bash commands to be executed before compiling and executing WPS or WRF.
 
+ - `job-header-need-project-option` (optional, default=false): whether the host's scheduler requires a project name. Accepted values are `true`and `false` (case insensitive).
+
+ - `job-header-project-option-name` (optional): the name of the "project" option in the scheduler. Ignored if `job-header-need-project-option` is false.
+
 # Section "compile.all"
 
 This section is optional and defines parameters that are common to the compilation of WRF and WPS.
