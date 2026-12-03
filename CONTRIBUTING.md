@@ -59,7 +59,7 @@ Each pull request must obtain approval from one member of the [WRF-Chem-Polar or
 
 The guidelines for reviewing a pull request are:
 
- - Reviewers may, but do not have to, **test** the code.
+ - Reviewers may, but do not have to, **test** the code. The author of the pull request can however request the reviewer to test the code if they believe it is warranted for their specific PR.
 
  - Reviewers **must read the code**. They should request changes in the following circumstances:
 
