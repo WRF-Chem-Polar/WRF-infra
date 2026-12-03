@@ -13,7 +13,7 @@
 #SBATCH --partition=zen16
 #SBATCH --mem=6G
 
-[[ -f ../header.txt ]] && cat ../header.txt
+[[ -f ../../header.txt ]] && cat ../../header.txt
 
 #-------------#
 # Preparation #
