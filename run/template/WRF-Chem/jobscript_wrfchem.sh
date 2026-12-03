@@ -23,9 +23,9 @@
 set -e
 
 # Load simulation parameters and common resources
-source ../simulation.conf
+source ../../simulation.conf
 check_simulation_conf=yes
-source ../commons.bash
+source ../../commons.bash
 
 submit_dir=$(pwd)
 
