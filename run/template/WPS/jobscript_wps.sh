@@ -11,7 +11,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --time=01:00:00
 
-[[ -f ../header.txt ]] && cat ../header.txt
+[[ -f ../../commons/header.txt ]] && cat ../../commons/header.txt
 
 #-------------#
 # Preparation #
@@ -23,7 +23,7 @@ set -e
 # Load simulation parameters and common resources
 source ../simulation.conf
 check_simulation_conf=yes
-source ../commons.bash
+source ../../commons/commons.bash
 
 submit_dir=$(pwd)
 
