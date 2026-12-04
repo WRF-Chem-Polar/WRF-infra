@@ -13,7 +13,7 @@
 #SBATCH --mem=60G
 #SBATCH --time=24:00:00
 
-[[ -f ../../header.txt ]] && cat ../../header.txt
+[[ -f ../../commons/header.txt ]] && cat ../../commons/header.txt
 
 #-------------#
 # Preparation #
@@ -23,9 +23,9 @@
 set -e
 
 # Load simulation parameters and common resources
-source ../../simulation.conf
+source ../simulation.conf
 check_simulation_conf=yes
-source ../../commons.bash
+source ../../commons/commons.bash
 
 submit_dir=$(pwd)
 
