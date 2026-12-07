@@ -7,13 +7,10 @@
 # This script configures and runs WRF+WRF-Chem.
 #
 
-# Resources used
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=32
 #SBATCH --mem=60G
 #SBATCH --time=24:00:00
-
-[[ -f ../../commons/header.txt ]] && cat ../../commons/header.txt
 
 #-------------#
 # Preparation #
@@ -24,8 +21,9 @@ set -e
 
 # Load simulation parameters and common resources
 source ../simulation.conf
+[[ -f ${dir_infra}/run/commons/header.txt ]] && cat ${dir_infra}/run/commons/header.txt
 check_simulation_conf=yes
-source ../../commons/commons.bash
+source ${dir_infra}/run/commons/commons.bash
 
 submit_dir=$(pwd)
 
