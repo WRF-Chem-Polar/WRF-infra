@@ -88,7 +88,7 @@ cp ${WPSDIR}/met_em.d* $SCRATCH/
 nudging_scale=1000000
 
 # Get values from namelist
-cp $submit_dir/../../pymodules/wrfinfra/namelist.py "$SCRATCH/"
+cp "${dir_infra}/pymodules/wrfinfra/namelist.py" "$SCRATCH/"
 wrf_dx=$($cmd_python -u \
            namelist.py \
            --namelist namelist.input \

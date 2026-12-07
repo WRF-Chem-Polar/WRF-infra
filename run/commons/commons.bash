@@ -34,7 +34,7 @@ function get_host_name {
             return 0
         fi
     done < "${dir_infra}/env/hosts"
-    echo "commons.bash: get_host_name: host not found in list." >&2
+    echo "commons.bash: get_host_name: host ${the_host} not found in list." >&2
     return 2
 }
 
