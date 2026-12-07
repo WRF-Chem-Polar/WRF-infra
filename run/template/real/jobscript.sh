@@ -257,7 +257,7 @@ echo " "
 echo "-------- $SLURM_JOB_NAME: run emission script --------"
 echo " "
 ANTHRO_EMS_DIR="$dir_shared_data/anthro_emissions/cams/"
-cp $submit_dir/cams2wrfchem.py $SCRATCH/
+cp "${dir_infra}/run/commons/real/cams2wrfchem.py" $SCRATCH/
 ${cmd_python} -u \
               cams2wrfchem.py \
               --start $(utc -d ${date_start} +%Y-%m-%d) \
