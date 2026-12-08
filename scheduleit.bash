@@ -43,6 +43,18 @@ for key in "${!scheduler_opts_cdm[@]}"; do
     scheduler_opts["${key}"]="${value}"
 done
 
+# Special treatment for Python scripts
+
+if [[ ${script} == *.py ]]; then
+    source "${dir_infra}/run/commons.bash"
+    cmd_python=$(get_host_config_value run.all cmd-python yes)
+    [[ -z ${cmd_python} ]] && cmd_python=python
+    script="${cmd_python} ${script}"
+elif [[ "${host}" == "dahu" ]]; then
+    [[ ${script} != */* ]] && script="./${script}"
+    script="-S ${script}"
+fi
+
 # Define the scheduler command for the host
 
 case ${host} in
@@ -52,8 +64,9 @@ case ${host} in
         time="${scheduler_opts[time]}"
         nodes="${scheduler_opts[nodes]}"
         ntasks="${scheduler_opts[ntasks-per-node]}"
-        resource="nodes=${nodes}/core=${ntasks},walltime=${time}"
-        other_args=()
+        args=()
+        args+=("--resource")
+        args+=("nodes=${nodes}/core=${ntasks},walltime=${time}")
         for key in "${!scheduler_opts[@]}"; do
             case ${key} in
                 nodes|time|ntasks-per-node)
@@ -62,17 +75,32 @@ case ${host} in
                 mem|partition)
                     ;;
                 *)
-                    other_args+=("--${key}" "${scheduler_opts[${key}]}")
+                    args+=("--${key}" "${scheduler_opts[${key}]}")
                     ;;
             esac
         done
-        cmd="/usr/bin/oarsub --resource ${resource}"
-        [[ ${script} != */* ]] && script="./${script}"
-        cmd="${cmd} ${other_args[*]} -S ${script} ${script_args}"
+        cmd="/usr/bin/oarsub ${args[*]} ${script} ${script_args}"
 
         ;;
 
-    jeanzay|jed|spirit)
+    jeanzay)
+
+        args=()
+        for key in "${!scheduler_opts[@]}"; do
+            case ${key} in
+                project)
+                    args+=("--account" "${scheduler_opts[${key}]}")
+                    ;;
+                *)
+                    args+=("--${key}" "${scheduler_opts[${key}]}")
+                    ;;
+            esac
+        done
+        cmd="/usr/bin/sbatch ${args[*]} ${script} ${script_args}"
+
+        ;;
+
+    jed|spirit)
 
         cmd="/usr/bin/sbatch ${scheduler_opts[*]} ${script} ${script_args}"
 
@@ -82,4 +110,4 @@ esac
 
 # Run the command
 echo -e "Running the command:\n${cmd}"
-$cmd
+# $cmd
