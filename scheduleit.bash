@@ -17,6 +17,9 @@ declare -A scheduler_opts
 scheduler_opts[time]="01:00:00"
 scheduler_opts[nodes]="1"
 scheduler_opts[ntasks-per-node]="1"
+if [ ! -z ${WRFINFRA_PROJECTNAME} ]; then
+    scheduler_opts[project]="${WRFINFRA_PROJECTNAME}"
+fi
 
 # Parse command line arguments
 declare -A scheduler_opts_cdm
@@ -30,8 +33,8 @@ script_args=("$@")
 
 # Parse the scheduler options written in the file
 while read -r _ key value; do
-    scheduler_opts["${key}"]="${value}"
-done < <(grep -E '^#(SCHEDULER|SBATCH)' "${script}")
+    scheduler_opts["${key#--}"]="${value}"
+done < <(grep -E '^#(SCHEDULER|SBATCH)' "${script}" | sed "s/=/ /g")
 
 # Combine the scheduler options from the two sources
 # (command-line arguments have precedence)
@@ -41,22 +44,42 @@ for key in "${!scheduler_opts_cdm[@]}"; do
 done
 
 # Define the scheduler command for the host
-time="${scheduler_opts[time]}"
-nodes="${scheduler_opts[nodes]}"
-ntasks="${scheduler_opts[ntasks-per-node]}"
-other_args=()
-for key in "${!scheduler_opts[@]}"; do
-    [[ $key == nodes || $key == time || $key == ntasks-per-node ]] && continue
-    other_args+=("--${key}" "${scheduler_opts[${key}]}")
-done
 
-if [[ "${host}" == "dahu" ]]; then
+case ${host} in
 
-    cmd="/usr/bin/oarsub -l nodes=${nodes}/core=${ntasks},walltime=${time}"
-    cmd="${cmd} ${other_args[*]} -S ./${script} ${script_args}"
+    dahu)
 
-fi
+        time="${scheduler_opts[time]}"
+        nodes="${scheduler_opts[nodes]}"
+        ntasks="${scheduler_opts[ntasks-per-node]}"
+        resource="nodes=${nodes}/core=${ntasks},walltime=${time}"
+        other_args=()
+        for key in "${!scheduler_opts[@]}"; do
+            case ${key} in
+                nodes|time|ntasks-per-node)
+                    continue
+                    ;;
+                mem|partition)
+                    ;;
+                *)
+                    other_args+=("--${key}" "${scheduler_opts[${key}]}")
+                    ;;
+            esac
+        done
+        cmd="/usr/bin/oarsub --resource ${resource}"
+        [[ ${script} != */* ]] && script="./${script}"
+        cmd="${cmd} ${other_args[*]} -S ${script} ${script_args}"
+
+        ;;
+
+    jeanzay|jed|spirit)
+
+        cmd="/usr/bin/sbatch ${scheduler_opts[*]} ${script} ${script_args}"
+
+        ;;
+
+esac
 
 # Run the command
-echo $cmd
-# $cmd
+echo -e "Running the command:\n${cmd}"
+$cmd
