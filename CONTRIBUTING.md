@@ -39,6 +39,18 @@ Anyone is welcome to create an issue to:
 
 As far as reasonably possible, each issue should describe a single non-divisible task or improvement. If your suggested improvement or feature can be divided into multiple smaller improvements/features/tasks, then create separate issues for each of these. Do cross-reference issues as needed in your descriptions.
 
+## Commit messages
+
+Commit messages' titles should be short (< 80 characters) imperative-style sentences that start with a verb. If needed, a longer message (wrapped at 80 columns) can be added after the title. Whether in the title or in the body, a commit message:
+
+ - Must very succinctly describe what is implemented/fixed/modified by the commit.
+ - Must **NOT** describe specifics about the implementation.
+ - Must **NOT** give user-level documentation about the new features.
+ - May describe why the commit is important or useful.
+ - May list limitations introduced by the commit (eg "Works only on such and such host.").
+
+It is pretty rare when it is warranted to write a commit message that is more than one or two sentences long.
+
 ## Making a pull request
 
 Before making a pull request, you must ensure that there exists a related issue. In other words, each pull request must be associated whith an existing issue. It is ok to have several pull requests associated with the same issue, if it is relevant to solve said issue in several independent smaller steps. Create the issue if needed, following the instructions above.
