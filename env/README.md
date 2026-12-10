@@ -54,8 +54,12 @@ Same as "compile.WRF" but for compiling WPS.
 
 This section is mandatory when running WPS, real, or WRF.
 
+ - `dir-shared`: path to the directory containing shared resources (WRF installs, input data, etc.).
+
+ - `dir-work` (mandatory): path to the working directory ie. the directory where temporary files will be written and where all the calculations will be performed. In HPC centers, this is typically, although not necessarily, somewhere on the scratch.
+
+ - `dir-outputs` (mandatory): path to the directory where the simulation's outputs will be written (subdirectories will be created inside that directory for each part of the workflow).
+
  - `cmd-mpirun` (mandatory): the wrapper command to start MPI-enabled programs.
 
  - `cmd-python` (mandatory): the command to execute Python.
-
- - `dir-shared`: path to the directory containing shared resources (WRF installs, input data, etc.).
