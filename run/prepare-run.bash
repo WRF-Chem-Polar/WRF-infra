@@ -58,5 +58,10 @@ if [[ -d "${dir_target}" ]]; then
 fi
 dir_script="$(dirname "$(readlink -f $0)")"
 dir_infra=$(dirname "${dir_script}")
+source "${dir_infra}/run/commons/commons.bash"
+dir_shared==$(get_host_config_value run.all dir-shared yes)
 cp -r "${dir_infra}/run/template" "${dir_target}"
-sed -i -e "s@<dir_infra>@${dir_infra}@g" "${dir_target}/simulation.conf"
+sed -i \
+    -e "s@<dir_infra>@${dir_infra}@g" \
+    -e "s@<dir_shared>@${dir_shared}@g" \
+    "${dir_target}/simulation.conf"

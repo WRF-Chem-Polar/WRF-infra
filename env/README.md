@@ -57,3 +57,5 @@ This section is mandatory when running WPS, real, or WRF.
  - `cmd-mpirun` (mandatory): the wrapper command to start MPI-enabled programs.
 
  - `cmd-python` (mandatory): the command to execute Python.
+
+ - `dir-shared`: path to the directory containing shared resources (WRF installs, input data, etc.).
