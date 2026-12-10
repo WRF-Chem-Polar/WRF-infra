@@ -51,6 +51,8 @@ Commit messages' titles should be short (< 80 characters) imperative-style sente
 
 It is pretty rare when it is warranted to write a commit message that is more than one or two sentences long.
 
+If you are new to contributing to WRF-infra, please take a minute or two to browse the commit history of the `main` branch to understand the expected style of commit messages.
+
 ## Making a pull request
 
 Before making a pull request, you must ensure that there exists a related issue. In other words, each pull request must be associated whith an existing issue. It is ok to have several pull requests associated with the same issue, if it is relevant to solve said issue in several independent smaller steps. Create the issue if needed, following the instructions above.
