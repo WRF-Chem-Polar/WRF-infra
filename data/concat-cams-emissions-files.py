@@ -128,6 +128,7 @@ for i, nc_in in enumerate(nc_in_all):
             var_out = nc_out.variables[varname]
             if var_in.dimensions != var_out.dimensions:
                 msg = f"Inconsistent dimensions for variable {varname}."
+                raise ValueError(msg)
             for attr in var_in.ncattrs():
                 if varname == "time" and attr == "units":
                     continue
@@ -203,6 +204,7 @@ for i, nc_in in enumerate(nc_in_all):
                 var_out[itime : itime + ntimes_in, :, :] = var_in[:, :, :]
             else:
                 msg = f"Unknown dimensions: ({', '.join(dims)})."
+                raise ValueError(msg)
 
     itime += ntimes_in
 
