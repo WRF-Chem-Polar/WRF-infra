@@ -6,4 +6,4 @@
 
 from . import compilation, generic
 
-__all__ = ["generic", "compilation"]
+__all__ = ["compilation", "generic"]
