@@ -6,4 +6,4 @@ This repository contains our software infrastructure to compile and run:
 
 To start using WRF-infra and WRF-Chem-Polar, clone this WRF-infra repository and follow the steps in WRF-infra/doc/tutorials.
 
-Unless otherwise specified on a case-by-case basis, this software is released under the terms of the [BSD 3-Clause "New" or "Revised" License](./LICENSE).
+Unless otherwise specified on a case-by-case basis, this software is released under the terms of the [BSD 3-Clause "New" or "Revised" License](./LICENSES/BSD-3-Clause).
