@@ -177,7 +177,7 @@ while loop_day <= end_date:
             os.mkdir(dir_data)
         except FileExistsError:
             if not os.path.isdir(dir_data):
-                msg = "Target {dir_data} exists but is not a directory."
+                msg = f"Target {dir_data} exists but is not a directory."
                 raise FileExistsError(msg)
 
     # Prepare the request
