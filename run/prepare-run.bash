@@ -43,7 +43,7 @@ for ((i = 1; i <= $#; i++)); do
         i=$((i+1))
         dir_target="${!i}"
     else
-        log "error: could not parse command-line arguments."
+        echo "error: could not parse command-line arguments."
         exit 1
     fi
 done
