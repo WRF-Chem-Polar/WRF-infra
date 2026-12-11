@@ -33,7 +33,6 @@ EOF
 # Command-line arguments #
 # ---------------------- #
 
-dir_work="$(pwd)"
 for ((i = 1; i <= $#; i++)); do
     arg="${!i}"
     if [[ "${arg}" == "--help" ]]; then
