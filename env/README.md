@@ -6,6 +6,16 @@ This file should follow the syntax of "config files" (also known as "INI files")
 
 What follows describes the typical content of these configuration files.
 
+# Section "default.locations"
+
+This section contains default locations on the host. These are written to `simulation.conf` when preparing a run with `run/prepare-run.bash`. Note that at run-time, run scripts use values written in `simulation.conf`, not the values written in this section.
+
+ - `dir-shared`: path to the directory containing shared resources (WRF installs, input data, etc.).
+
+ - `dir-work`: path to the working directory ie. the directory where temporary files will be written and where all the calculations will be performed. In HPC centers, this is typically, although not necessarily, somewhere on the scratch.
+
+ - `dir-outputs`: path to the directory where the simulation's outputs will be written (subdirectories will be created inside that directory for each part of the workflow).
+
 # Section "common"
 
 This section is mandatory only if a scheduler is used. It defines parameters that are common to everything (compiling and running WPS and WRF).
@@ -53,12 +63,6 @@ Same as "compile.WRF" but for compiling WPS.
 # Section "run.all"
 
 This section is mandatory when running WPS, real, or WRF.
-
- - `dir-shared`: path to the directory containing shared resources (WRF installs, input data, etc.).
-
- - `dir-work` (mandatory): path to the working directory ie. the directory where temporary files will be written and where all the calculations will be performed. In HPC centers, this is typically, although not necessarily, somewhere on the scratch.
-
- - `dir-outputs` (mandatory): path to the directory where the simulation's outputs will be written (subdirectories will be created inside that directory for each part of the workflow).
 
  - `cmd-mpirun` (mandatory): the wrapper command to start MPI-enabled programs.
 

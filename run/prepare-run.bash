@@ -59,9 +59,9 @@ fi
 dir_script="$(dirname "$(readlink -f $0)")"
 dir_infra=$(dirname "${dir_script}")
 source "${dir_infra}/run/commons/commons.bash"
-dir_shared=$(get_host_config_value run.all dir-shared yes)
-dir_work=$(get_host_config_value run.all dir-work yes)
-dir_outputs=$(get_host_config_value run.all dir-outputs yes)
+dir_shared=$(get_host_config_value default.locations dir-shared yes)
+dir_work=$(get_host_config_value default.locations dir-work yes)
+dir_outputs=$(get_host_config_value default.locations dir-outputs yes)
 cp -r "${dir_infra}/run/template" "${dir_target}"
 sed -i \
     -e "s@<dir_infra>@${dir_infra}@g" \
