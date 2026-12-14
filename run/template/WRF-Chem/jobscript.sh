@@ -7,13 +7,10 @@
 # This script configures and runs WRF+WRF-Chem.
 #
 
-# Resources used
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=32
 #SBATCH --mem=60G
 #SBATCH --time=24:00:00
-
-[[ -f ../header.txt ]] && cat ../header.txt
 
 #-------------#
 # Preparation #
@@ -24,8 +21,9 @@ set -e
 
 # Load simulation parameters and common resources
 source ../simulation.conf
+[[ -f ${dir_infra}/run/commons/header.txt ]] && cat ${dir_infra}/run/commons/header.txt
 check_simulation_conf=yes
-source ../commons.bash
+source ${dir_infra}/run/commons/commons.bash
 
 submit_dir=$(pwd)
 
@@ -88,7 +86,7 @@ cp -vf $submit_dir/$namelist_wrf namelist.input
 nudging_scale=1000000
 
 # Get values from namelist
-cp $submit_dir/../../pymodules/wrfinfra/namelist.py "$SCRATCH/"
+cp "${dir_infra}/pymodules/wrfinfra/namelist.py" "$SCRATCH/"
 wrf_dx=$($cmd_python -u \
            namelist.py \
            --namelist namelist.input \

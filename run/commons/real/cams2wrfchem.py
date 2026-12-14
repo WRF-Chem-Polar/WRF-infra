@@ -408,6 +408,7 @@ if __name__ == "__main__":
         "--dir-em-in",
         default="/proju/wrf-chem/input-data/anthro_emissions/cams",
     )
+    parser.add_argument("--use-cache", action="store_true")
     args = parser.parse_args()
     start = datetime.strptime(args.start, "%Y-%m-%d")
     end = datetime.strptime(args.end, "%Y-%m-%d")
@@ -682,16 +683,21 @@ if __name__ == "__main__":
     ## Calculate the spatial mapping (this is the time consuming operation)
 
     filepath = __file__[:-3] + "_mapping_d" + domain + ".json"
-    try:
-        mapping = unjsonifile_mapping(filepath)
-    except FileNotFoundError:
+    mapping = None
+    if args.use_cache:
+        try:
+            mapping = unjsonifile_mapping(filepath)
+        except FileNotFoundError:
+            pass
+        else:
+            print("Spatial mapping read from %s." % filepath)
+    if mapping is None:
         print("Calculating spatial mapping...")
         mapping = calc_mapping(x_cams, y_cams, x_cams_bdy, y_cams_bdy,
                                x_wrf, y_wrf, dx_wrf, dy_wrf)
-        jsonifile_mapping(mapping, filepath)
-        print("Spatial mapping saved in %s." % filepath)
-    else:
-        print("Spatial mapping read from %s." % filepath)
+        if args.use_cache:
+            jsonifile_mapping(mapping, filepath)
+            print("Spatial mapping saved in %s." % filepath)
 
     ## Emission processing functions
 

@@ -74,6 +74,8 @@ python compile_WPS.py --wrfdir=/path/to/installation/of/WRF
 
  - `dry`: whether this is a dry run or not. In a dry run, this script does everything except actually running the compile script. The default value is `False`.
 
+ - `scheduler-opt`: this option takes two values and is used to pass additional options and their values to the scheduler (for example: `--scheduler-opt project myproject`). Can be specified multiple times.
+
 ## Options specific to WRF
 
  - `executable`: the name of the WRF executable to compile (note that the main WRF model executable is called `em_real`).

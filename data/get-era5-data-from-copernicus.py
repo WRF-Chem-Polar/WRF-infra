@@ -152,7 +152,7 @@ variables_single_levels = (
 
 # Prepare API connection and request
 
-client = cdsapi.Client()
+client = cdsapi.Client(url="https://cds.climate.copernicus.eu/api")
 request = {
     "product_type": ["reanalysis"],
     "data_format": "grib",
@@ -177,7 +177,7 @@ while loop_day <= end_date:
             os.mkdir(dir_data)
         except FileExistsError:
             if not os.path.isdir(dir_data):
-                msg = "Target {dir_data} exists but is not a directory."
+                msg = f"Target {dir_data} exists but is not a directory."
                 raise FileExistsError(msg)
 
     # Prepare the request
