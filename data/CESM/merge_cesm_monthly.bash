@@ -102,24 +102,17 @@ if [[ "$month" != "${end_date:0:7}" ]]; then
     echo "ERROR: Merge only one month at a time." >&2
     exit 1
 fi
-# The ncrcat tool (part of the NCO package) does the actual merging. It is
-# not installed on every machine: on dahu, it is only available inside the
-# WRF-Chem-Polar runtime container. If ncrcat is missing but the runtime
-# container is installed, run this script again inside the container.
+# ncrcat (NCO) does the merging. If it is not installed, fall back to
+# the WRF-Chem-Polar runtime container.
 if ! command -v ncrcat >/dev/null; then
-    # The WRF-Chem-Polar runtime container provides ncrcat on machines
-    # that do not install NCO. Its location is derived from the shared
-    # directory of the host, defined in the host configuration files.
+    # The container is expected in the shared directory of the host.
     dir_infra="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
     source "${dir_infra}/run/commons/commons.bash"
     dir_shared=$(get_host_config_value default.locations dir-shared)
     runtime_container="${dir_shared}/containers/runtime.sif"
     if command -v apptainer >/dev/null && [[ -f "$runtime_container" ]]; then
-        # -B binds the shared directory inside the container, and the
-        # "@" command activates the project environment inside it. The
-        # raw and output directories must be visible inside the
-        # container; in practice, they must be inside the shared
-        # directory.
+        # -B binds the shared directory inside the container; the "@"
+        # command activates the project environment inside it.
         script_path=$(readlink -f "$0")
         exec apptainer exec -B "$dir_shared" "$runtime_container" @ bash "$script_path" "$@"
     fi

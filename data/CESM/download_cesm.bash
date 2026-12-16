@@ -133,26 +133,20 @@ base_url="https://osdf-director.osg-htc.org/ncar/gdex/d313008/hist"
 prefix="FCnudged_f09.mam.mar27.2000_2021.001.cam.h2"
 merge_script="$(dirname "$(readlink -f "$0")")/merge_cesm_monthly.bash"
 
-# Where to run wget. On machines whose compute nodes cannot reach the
-# data server, the section [data] of the host configuration files defines
-# a download host: wget then runs on that host through SSH, and the
-# downloaded files are written directly to the output directory, since
-# the download host mounts the same file systems. With no download
-# host, wget runs locally.
+# With a download host, wget runs there through SSH; otherwise it runs
+# locally. The default comes from the [data] section of the host
+# configuration files.
 dir_infra="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
 source "${dir_infra}/run/commons/commons.bash"
 if [[ -z "$download_host" ]]; then
     download_host=$(get_host_config_value data download-host)
 fi
 
-# wget and flock run on the host. The merge tool (ncrcat) is checked by
-# the merger itself, which falls back to the WRF-Chem-Polar runtime
-# container if ncrcat is not installed (the situation on dahu).
+# wget and flock are needed here; the merger checks ncrcat by itself.
 for program in wget flock; do
     command -v "$program" >/dev/null || { echo "ERROR: $program is not installed." >&2; exit 1; }
 done
-# With a download host, check that it is reachable through SSH before
-# starting.
+# Check that the download host is reachable, if any.
 if [[ -n "$download_host" ]]; then
     ssh -o BatchMode=yes "$download_host" true \
         || { echo "ERROR: cannot reach $download_host through SSH." >&2; exit 1; }
@@ -163,9 +157,8 @@ mkdir -p "$raw_dir" || exit 1
 # Refuse to run if another instance is already using the output directory.
 exec 9>"$output_dir/.cesm.lock"
 flock -n 9 || { echo "ERROR: $output_dir is already in use by another run." >&2; exit 1; }
-# Remove the lock file on exit (the lock itself is released automatically);
-# a run must not leave temporary files behind. Raw files of incomplete
-# months are the only exception, kept so that a retry can resume them.
+# Remove the lock file on exit. Raw files of incomplete months are kept
+# so that a retry can resume them.
 trap 'rm -f "$output_dir/.cesm.lock"' EXIT
 
 # --------------- #
@@ -219,12 +212,8 @@ while [[ ! "$current" > "$end_date" ]]; do
         echo "Already complete: $month-CESM.nc"
     else
         # Download the days of the month. The NCAR caches fail
-        # sporadically with HTTP errors that wget's own retries do not
-        # always ride out, so after one pass over the month, the days
-        # that are still missing are retried a few times with a pause
-        # in between. wget -c resumes the interrupted .part files, so
-        # a retry continues where it stopped. This way a run heals
-        # itself instead of ending with gaps that need a new job.
+        # sporadically, so missing days are retried a few times; wget -c
+        # resumes interrupted .part files.
         pass=1
         max_passes=5
         while (( pass <= max_passes )); do
