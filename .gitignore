@@ -4,6 +4,4 @@
 
 __pycache__
 .DS_Store
-
-# Local work notes for AI coding sessions (not wanted in the repo).
-AGENTS.md
+./run/run*
