@@ -4,18 +4,13 @@
 #
 # License: BSD 3-clause "new" or "revised" license (BSD-3-Clause).
 #
-# Download CESM daily files, then merge them into monthly NetCDF files.
-# Usage: bash download_cesm.sh START_DATE END_DATE OUTPUT_DIR
-# Example: bash download_cesm.sh 2022-01-01 2022-03-31 /scratch/$USER/cesm
+# Download daily CESM files, then merge them into monthly NetCDF files.
 #
-# Submit through your scheduler if needed (eg. sbatch on SLURM clusters,
-# oarsub on OAR clusters such as dahu; see README_download_cesm.md).
+# For documentation, run:
 #
-# Written for and tested on the dahu cluster (GRICAD) only; the
-# dahu-specific behaviour (downloads through cargo, merge through the
-# runtime container) is automatic. Failed downloads are retried by the
-# script itself; if a run is cut short (eg. walltime), rerunning the
-# same command resumes where it stopped. See README_download_cesm.md.
+# ./download_cesm.bash --help
+#
+# (or look at the variable ${docstring} below).
 
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
@@ -23,42 +18,117 @@
 
 set -u
 
-if [[ $# -ne 3 ]]; then
-    echo "Usage: $0 START_DATE END_DATE OUTPUT_DIR" >&2
+docstring=$(cat <<'EOF'
+This script downloads daily CESM files from the NCAR OSDF server and merges
+them into monthly NetCDF files. The merging is done by the script
+merge_cesm_monthly.bash, which is called automatically once per month; it
+can also be run by itself.
+
+The data set covers 2001-01-01 to 2022-12-31. Daily files are about 2.4 GB,
+so one month of data needs about 75 GB of disk space.
+
+The script can be run interactively or sent to a scheduler, eg. with sbatch
+or oarsub.
+
+Failed downloads are retried by the script itself. If a run is cut short,
+eg. by walltime, rerunning the same command resumes where the previous run
+stopped: complete months are skipped, days already downloaded are not
+downloaded again, and interrupted downloads resume from where they stopped.
+
+On dahu, the downloads are routed through cargo, the GRICAD data transfer
+host, and the merge runs inside the WRF-Chem-Polar runtime container. Both
+behaviours are automatic. The one-time set-up on dahu is key-based SSH to
+cargo, with the cargo host key in ~/.ssh/known_hosts.
+
+The exit status is 0 when every requested month is complete, and 1 when at
+least one month is incomplete or failed.
+
+Options:
+
+--help
+    Prints this docstring and exits without error.
+
+--start-date
+    First day of the period of interest (format: YYYY-MM-DD). This date is
+    included in the period.
+
+--end-date
+    Last day of the period of interest (format: YYYY-MM-DD). This date is
+    included in the period.
+
+--output-dir
+    Directory where the monthly NetCDF files are written. It is created if
+    needed. Only one run at a time may use a given output directory.
+EOF
+)
+
+# ---------------------- #
+# Command-line arguments #
+# ---------------------- #
+
+start_date=""
+end_date=""
+output_dir=""
+for ((i = 1; i <= $#; i++)); do
+    arg="${!i}"
+    if [[ "${arg}" == "--help" ]]; then
+        echo -e "\n${docstring}\n"
+        exit 0
+    elif [[ "${arg}" == "--start-date" ]] && (( i < $# )); then
+        i=$((i+1))
+        start_date="${!i}"
+    elif [[ "${arg}" == "--end-date" ]] && (( i < $# )); then
+        i=$((i+1))
+        end_date="${!i}"
+    elif [[ "${arg}" == "--output-dir" ]] && (( i < $# )); then
+        i=$((i+1))
+        output_dir="${!i}"
+    else
+        echo "error: could not parse command-line arguments." >&2
+        exit 1
+    fi
+done
+if [[ -z "${start_date}" || -z "${end_date}" || -z "${output_dir}" ]]; then
+    echo "error: --start-date, --end-date, and --output-dir are all required." >&2
     exit 1
 fi
 
-start=$1
-end=$2
-output_dir=$3
-raw_dir="$output_dir/.cesm_raw_tmp"
+# --------------- #
+# Check arguments #
+# --------------- #
 
-base_url="https://osdf-director.osg-htc.org/ncar/gdex/d313008/hist"
-prefix="FCnudged_f09.mam.mar27.2000_2021.001.cam.h2"
-merge_script="$(dirname "$(readlink -f "$0")")/merge_cesm_monthly.sh"
-
-# Where to run wget. The NCAR data caches all use a non-standard
-# HTTPS port, which the dahu compute nodes' network blocks. cargo
-# (the GRICAD data transfer host) has open network access and mounts
-# the same /bettik storage, so on dahu the downloads run on cargo
-# through SSH and the files are written directly to the shared
-# storage. Everywhere else, wget runs locally.
-download_host=""
-if [[ "$(hostname)" == dahu* ]]; then
-    download_host="cargo"
-fi
-
-# Check dates and required commands.
-for day in "$start" "$end"; do
+for day in "$start_date" "$end_date"; do
     if [[ $(date -u -d "$day" +%F 2>/dev/null) != "$day" ]]; then
         echo "ERROR: Invalid date: $day (use YYYY-MM-DD)" >&2
         exit 1
     fi
 done
-if [[ "$start" > "$end" ]]; then
+if [[ "$start_date" > "$end_date" ]]; then
     echo "ERROR: Start date is after end date." >&2
     exit 1
 fi
+
+# ------------------------------ #
+# Set-up and further checks #
+# ------------------------------ #
+
+raw_dir="$output_dir/.cesm_raw_tmp"
+
+base_url="https://osdf-director.osg-htc.org/ncar/gdex/d313008/hist"
+prefix="FCnudged_f09.mam.mar27.2000_2021.001.cam.h2"
+merge_script="$(dirname "$(readlink -f "$0")")/merge_cesm_monthly.bash"
+
+# Where to run wget. The NCAR data caches use a non-standard HTTPS port,
+# which the dahu compute nodes' network blocks. cargo (the GRICAD data
+# transfer host) has open network access and mounts the same /bettik
+# storage, so on dahu the downloads run on cargo through SSH and the
+# files are written directly to the shared storage. Everywhere else,
+# wget runs locally.
+download_host=""
+if [[ "$(hostname)" == dahu* ]]; then
+    download_host="cargo"
+fi
+
 # wget and flock run on the host. The merge tool (ncrcat) is checked by
 # the merger itself, which falls back to the WRF-Chem-Polar runtime
 # container if ncrcat is not installed (the situation on dahu).
@@ -78,17 +148,29 @@ mkdir -p "$raw_dir" || exit 1
 exec 9>"$output_dir/.cesm.lock"
 flock -n 9 || { echo "ERROR: $output_dir is already in use by another run." >&2; exit 1; }
 # Remove the lock file on exit (the lock itself is released automatically);
-# a run must not leave temporary files behind.  Raw files of incomplete
+# a run must not leave temporary files behind. Raw files of incomplete
 # months are the only exception, kept so that a retry can resume them.
 trap 'rm -f "$output_dir/.cesm.lock"' EXIT
 
-# Download one daily file into PART_FILE. Returns 0 on success.
-# On dahu, run wget on the transfer host (cargo); the paths are the
-# same there as here because /bettik is shared. Elsewhere, run wget
-# locally. IPv4 is forced because the OSDF director resolves to an
-# IPv6 address first, and IPv6 is not routed everywhere (eg. on
-# dahu, wget would time out on every retry).
+# --------------- #
+# Download a file #
+# --------------- #
+
 download_day() {
+    # Download a single daily file.
+    #
+    # Parameters
+    # ----------
+    # str
+    #     The URL of the file to download.
+    # str
+    #     The name of the target file for the download.
+    #
+    # Notes
+    # -----
+    # - On dahu, wget is run on cargo.
+    # - IPv4 is forced because the OSDF director resolves to an IPv6
+    #   address first, and IPv6 is not routed on all supported machines.
     local url="$1"
     local part_file="$2"
 
@@ -100,13 +182,17 @@ download_day() {
     fi
 }
 
-errors=0
-current=$start
+# -------------- #
+# Download months #
+# -------------- #
 
-while [[ ! "$current" > "$end" ]]; do
+errors=0
+current="$start_date"
+
+while [[ ! "$current" > "$end_date" ]]; do
     month=${current:0:7}
     last_day=$(date -u -d "$month-01 +1 month -1 day" +%F)
-    [[ "$end" < "$last_day" ]] && last_day=$end
+    [[ "$end_date" < "$last_day" ]] && last_day="$end_date"
 
     echo "=== $month: $current to $last_day ==="
 
@@ -127,7 +213,7 @@ while [[ ! "$current" > "$end" ]]; do
         max_passes=5
         while (( pass <= max_passes )); do
             missing=""
-            day=$current
+            day="$current"
             while [[ ! "$day" > "$last_day" ]]; do
                 filename="$prefix.$day-21600.nc"
                 file="$raw_dir/$filename"
@@ -156,9 +242,13 @@ while [[ ! "$current" > "$end" ]]; do
         done
 
         # Missing days are handled by the merger (partial files + an error).
-        if bash "$merge_script" "$current" "$last_day" "$raw_dir" "$output_dir"; then
+        if bash "$merge_script" \
+            --start-date "$current" \
+            --end-date "$last_day" \
+            --raw-dir "$raw_dir" \
+            --output-dir "$output_dir"; then
             # Delete raw files only if the entire calendar month succeeded.
-            day=$current
+            day="$current"
             while [[ ! "$day" > "$last_day" ]]; do
                 rm -f "$raw_dir/$prefix.$day-21600.nc"
                 day=$(date -u -d "$day +1 day" +%F)
