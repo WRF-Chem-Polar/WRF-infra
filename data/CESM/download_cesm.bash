@@ -145,10 +145,8 @@ if [[ -z "$download_host" ]]; then
     download_host=$(get_host_config_value data download-host)
 fi
 
-# wget and flock are needed here; the merger checks ncrcat by itself.
-for program in wget flock; do
-    command -v "$program" >/dev/null || { echo "ERROR: $program is not installed." >&2; exit 1; }
-done
+# The merger checks ncrcat by itself.
+command -v wget >/dev/null || { echo "ERROR: wget is not installed." >&2; exit 1; }
 # Check that the download host is reachable, if any.
 if [[ -n "$download_host" ]]; then
     ssh -o BatchMode=yes "$download_host" true \
@@ -157,12 +155,20 @@ fi
 [[ -f "$merge_script" ]] || { echo "ERROR: Missing $merge_script" >&2; exit 1; }
 mkdir -p "$raw_dir" || exit 1
 
-# Refuse to run if another instance is already using the output directory.
-exec 9>"$output_dir/.cesm.lock"
-flock -n 9 || { echo "ERROR: $output_dir is already in use by another run." >&2; exit 1; }
-# Remove the lock file on exit. Raw files of incomplete months are kept
+# Refuse to run if another instance is already using the output
+# directory. The lock is a directory: creating a directory is atomic,
+# even on network file systems where flock is not coherent across
+# nodes (eg. BeeGFS). A killed run leaves the lock behind; it must be
+# removed by hand before the next run.
+lock_dir="$output_dir/.cesm_lock"
+if ! mkdir "$lock_dir" 2>/dev/null; then
+    echo "ERROR: $output_dir is already in use by another run." >&2
+    echo "ERROR: if that is not the case, remove ${lock_dir}." >&2
+    exit 1
+fi
+# Remove the lock on exit. Raw files of incomplete months are kept
 # so that a retry can resume them.
-trap 'rm -f "$output_dir/.cesm.lock"' EXIT
+trap 'rmdir "$lock_dir"' EXIT
 
 # --------------- #
 # Download a file #
