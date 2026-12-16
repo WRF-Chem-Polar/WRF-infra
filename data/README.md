@@ -57,10 +57,6 @@ python get-chlorophyll-data-from-copernicus-marine.py --help
 
 ## CESM data
 
-Prerequisites:
-
- - Install `wget` and the NCO tool `ncrcat` (eg. from conda-forge). No account is needed. On dahu, `ncrcat` is provided by the WRF-Chem-Polar runtime container and is picked up automatically by the scripts.
-
 We use CESM data for the chemical initial and boundary conditions of our WRF-Chem-Polar runs. The `CESM/` subdirectory contains two scripts: `download_cesm.bash` downloads daily CESM files from the NCAR OSDF server and merges them into monthly NetCDF files, and `merge_cesm_monthly.bash` does the merging on its own. For example, for January to March 2022:
 
 ```sh
