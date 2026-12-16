@@ -35,10 +35,16 @@ eg. by walltime, rerunning the same command resumes where the previous run
 stopped: complete months are skipped, days already downloaded are not
 downloaded again, and interrupted downloads resume from where they stopped.
 
-On dahu, the downloads are routed through cargo, the GRICAD data transfer
-host, and the merge runs inside the WRF-Chem-Polar runtime container. Both
-behaviours are automatic. The one-time set-up on dahu is key-based SSH to
-cargo, with the cargo host key in ~/.ssh/known_hosts.
+On machines where the compute nodes cannot reach the data server, the
+downloads are routed through another host connected with SSH. The default
+download host is defined by the option download-host of the section [data]
+of the host configuration files; on dahu, it is cargo, the GRICAD data
+transfer host. With no download host, the files are downloaded directly by
+the machine running the script. The download host must mount the same file
+systems as the machine running the script, since the downloaded files are
+written directly to the output directory. The one-time set-up for a
+download host is key-based SSH to it, with its host key in
+~/.ssh/known_hosts.
 
 The exit status is 0 when every requested month is complete, and 1 when at
 least one month is incomplete or failed.
@@ -59,6 +65,11 @@ Options:
 --output-dir
     Directory where the monthly NetCDF files are written. It is created if
     needed. Only one run at a time may use a given output directory.
+
+--download-host
+    Host through which the downloads are run with SSH. Default: the value
+    of the option download-host of the section [data] of the host
+    configuration files, or no download host if it is not defined there.
 EOF
 )
 
@@ -69,6 +80,7 @@ EOF
 start_date=""
 end_date=""
 output_dir=""
+download_host=""
 for ((i = 1; i <= $#; i++)); do
     arg="${!i}"
     if [[ "${arg}" == "--help" ]]; then
@@ -83,6 +95,9 @@ for ((i = 1; i <= $#; i++)); do
     elif [[ "${arg}" == "--output-dir" ]] && (( i < $# )); then
         i=$((i+1))
         output_dir="${!i}"
+    elif [[ "${arg}" == "--download-host" ]] && (( i < $# )); then
+        i=$((i+1))
+        download_host="${!i}"
     else
         echo "error: could not parse command-line arguments." >&2
         exit 1
@@ -118,15 +133,16 @@ base_url="https://osdf-director.osg-htc.org/ncar/gdex/d313008/hist"
 prefix="FCnudged_f09.mam.mar27.2000_2021.001.cam.h2"
 merge_script="$(dirname "$(readlink -f "$0")")/merge_cesm_monthly.bash"
 
-# Where to run wget. The NCAR data caches use a non-standard HTTPS port,
-# which the dahu compute nodes' network blocks. cargo (the GRICAD data
-# transfer host) has open network access and mounts the same /bettik
-# storage, so on dahu the downloads run on cargo through SSH and the
-# files are written directly to the shared storage. Everywhere else,
-# wget runs locally.
-download_host=""
-if [[ "$(hostname)" == dahu* ]]; then
-    download_host="cargo"
+# Where to run wget. On machines whose compute nodes cannot reach the
+# data server, the section [data] of the host configuration files defines
+# a download host: wget then runs on that host through SSH, and the
+# downloaded files are written directly to the output directory, since
+# the download host mounts the same file systems. With no download
+# host, wget runs locally.
+dir_infra="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
+source "${dir_infra}/run/commons/commons.bash"
+if [[ -z "$download_host" ]]; then
+    download_host=$(get_host_config_value data download-host)
 fi
 
 # wget and flock run on the host. The merge tool (ncrcat) is checked by
@@ -135,8 +151,8 @@ fi
 for program in wget flock; do
     command -v "$program" >/dev/null || { echo "ERROR: $program is not installed." >&2; exit 1; }
 done
-# On dahu, the downloads run on the transfer host; check that it is
-# reachable through SSH before starting.
+# With a download host, check that it is reachable through SSH before
+# starting.
 if [[ -n "$download_host" ]]; then
     ssh -o BatchMode=yes "$download_host" true \
         || { echo "ERROR: cannot reach $download_host through SSH." >&2; exit 1; }

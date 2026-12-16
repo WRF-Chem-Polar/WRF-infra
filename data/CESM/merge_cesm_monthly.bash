@@ -21,7 +21,10 @@ it can also be run by itself.
 
 If ncrcat is not installed on the host, the script re-runs itself inside
 the WRF-Chem-Polar runtime container, if available; that is how it runs on
-dahu.
+dahu. The container is expected in the sub-directory containers of the
+shared directory defined in the host configuration files. Inside the
+container, the raw and output directories must be visible; in practice,
+they must be inside the shared directory.
 
 A full calendar month is written to YYYY-MM-CESM.nc. When days are missing,
 one file per consecutive group of available days is written instead, eg.
@@ -104,12 +107,21 @@ fi
 # WRF-Chem-Polar runtime container. If ncrcat is missing but the runtime
 # container is installed, run this script again inside the container.
 if ! command -v ncrcat >/dev/null; then
-    runtime_container=/bettik/PROJECTS/pr-regionalchem/COMMON/WRF-Chem-Polar/containers/runtime.sif
+    # The WRF-Chem-Polar runtime container provides ncrcat on machines
+    # that do not install NCO. Its location is derived from the shared
+    # directory of the host, defined in the host configuration files.
+    dir_infra="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
+    source "${dir_infra}/run/commons/commons.bash"
+    dir_shared=$(get_host_config_value default.locations dir-shared)
+    runtime_container="${dir_shared}/containers/runtime.sif"
     if command -v apptainer >/dev/null && [[ -f "$runtime_container" ]]; then
-        # -B /bettik makes the project storage visible inside the container,
-        # and the "@" command activates the project environment inside it.
+        # -B binds the shared directory inside the container, and the
+        # "@" command activates the project environment inside it. The
+        # raw and output directories must be visible inside the
+        # container; in practice, they must be inside the shared
+        # directory.
         script_path=$(readlink -f "$0")
-        exec apptainer exec -B /bettik "$runtime_container" @ bash "$script_path" "$@"
+        exec apptainer exec -B "$dir_shared" "$runtime_container" @ bash "$script_path" "$@"
     fi
     echo "ERROR: ncrcat is not installed." >&2
     exit 1

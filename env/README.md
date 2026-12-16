@@ -67,3 +67,9 @@ This section is mandatory when running WPS, real, or WRF.
  - `cmd-mpirun` (mandatory): the wrapper command to start MPI-enabled programs.
 
  - `cmd-python` (mandatory): the command to execute Python.
+
+# Section "data"
+
+This section is optional and defines parameters for the data download and pre-processing scripts of the `data/` directory.
+
+ - `download-host` (optional): name of a host, reachable through SSH, through which data downloads are run on machines that cannot download data directly, eg. because the compute nodes block the necessary network traffic. The download host must mount the same file systems as the machine running the download. Machines that do not define this option download data directly.
