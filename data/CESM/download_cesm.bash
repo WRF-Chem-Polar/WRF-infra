@@ -137,6 +137,9 @@ merge_script="$(dirname "$(readlink -f "$0")")/merge_cesm_monthly.bash"
 # locally. The default comes from the [data] section of the host
 # configuration files.
 dir_infra="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
+# commons.bash expects this variable; its checks apply to simulation.conf,
+# which this script does not use.
+check_simulation_conf=no
 source "${dir_infra}/run/commons/commons.bash"
 if [[ -z "$download_host" ]]; then
     download_host=$(get_host_config_value data download-host)

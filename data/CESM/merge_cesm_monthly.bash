@@ -107,6 +107,8 @@ fi
 if ! command -v ncrcat >/dev/null; then
     # The container is expected in the shared directory of the host.
     dir_infra="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
+    # As in download_cesm.bash: commons.bash expects this variable.
+    check_simulation_conf=no
     source "${dir_infra}/run/commons/commons.bash"
     dir_shared=$(get_host_config_value default.locations dir-shared)
     runtime_container="${dir_shared}/containers/runtime.sif"
