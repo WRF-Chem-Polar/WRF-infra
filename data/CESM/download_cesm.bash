@@ -170,6 +170,18 @@ fi
 # so that a retry can resume them.
 trap 'rmdir "$lock_dir"' EXIT
 
+# Stop our leftover wget downloads on the download host, if any. A
+# killed job can leave its wget running there: when the job dies, its
+# network goes away silently, so the remote sshd never sees the
+# disconnect and nothing stops the child. Two writers on the same file
+# would corrupt it. The pattern is the raw directory, so downloads of
+# other runs are not affected, and only our own processes can be
+# signalled anyway.
+if [[ -n "$download_host" ]]; then
+    ssh -o BatchMode=yes "$download_host" \
+        "pkill -f \"wget .*${raw_dir}\" || true"
+fi
+
 # --------------- #
 # Download a file #
 # --------------- #
@@ -189,14 +201,18 @@ download_day() {
     # - On dahu, wget is run on cargo.
     # - IPv4 is forced because the OSDF director resolves to an IPv6
     #   address first, and IPv6 is not routed on all supported machines.
+    # - The progress meter prints one dot per megabyte: the log shows
+    #   the pace of the download, and a wget left over from a killed
+    #   job dies on its next print once the connection is gone.
     local url="$1"
     local part_file="$2"
 
     if [[ -n "$download_host" ]]; then
         ssh -o BatchMode=yes "$download_host" \
-            "wget -4 -nv -c --tries=5 --timeout=60 -O '$part_file' '$url'"
+            "wget -4 -c --tries=5 --timeout=60 --progress=dot:mega -O '$part_file' '$url'"
     else
-        wget -4 -nv -c --tries=5 --timeout=60 -O "$part_file" "$url"
+        wget -4 -c --tries=5 --timeout=60 --progress=dot:mega \
+            -O "$part_file" "$url"
     fi
 }
 
