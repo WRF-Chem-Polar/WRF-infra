@@ -54,3 +54,19 @@ For more documentation and a list of all available options:
 ```sh
 python get-chlorophyll-data-from-copernicus-marine.py --help
 ```
+
+## CESM data
+
+We use CESM data for the chemical initial and boundary conditions of our WRF-Chem-Polar runs. The `CESM/` subdirectory contains two scripts: `download_cesm.bash` downloads daily CESM files from the NCAR OSDF server and merges them into monthly NetCDF files, and `merge_cesm_monthly.bash` does the merging on its own. For example, for January to March 2022:
+
+```sh
+bash CESM/download_cesm.bash --start-date 2022-01-01 --end-date 2022-03-31 --output-dir /scratch/$USER/cesm
+```
+
+The scripts were written for and have only been tested on dahu (GRICAD). There, the downloads run through cargo, the GRICAD data transfer host, because the compute nodes cannot reach the data server; this default is defined in the host configuration files and can be overridden with `--download-host`. The downloader retries failed days by itself, and if a run is cut short, rerunning the same command resumes where it stopped.
+
+For more documentation and a list of all available options:
+
+```sh
+bash CESM/download_cesm.bash --help
+```
