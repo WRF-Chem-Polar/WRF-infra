@@ -26,9 +26,9 @@ shared directory defined in the host configuration files. Inside the
 container, the raw and output directories must be visible; in practice,
 they must be inside the shared directory.
 
-A full calendar month is written to YYYY-MM-CESM.nc. When days are missing,
+A full calendar month is written to cesm-YYYYMM.nc. When days are missing,
 one file per consecutive group of available days is written instead, eg.
-YYYY-MM-CESM-15-31.nc, and the missing days are reported. Daily input
+cesm-YYYYMM-15-31.nc, and the missing days are reported. Daily input
 files are never deleted by this script.
 
 The exit status is 0 when the merge succeeded, 1 when a merge failed, and
@@ -95,6 +95,7 @@ fi
 # ------------------------- #
 
 month=${start_date:0:7}
+yyyymm=${month//-/}
 prefix="FCnudged_f09.mam.mar27.2000_2021.001.cam.h2"
 month_end=$(date -u -d "$month-01 +1 month -1 day" +%F)
 
@@ -145,16 +146,16 @@ merge_days() {
     # - Works on the global variables of this script: the days to merge
     #   are the elements of the array `files`, the first and last days
     #   are `first` and `last`, and the target directory is `output_dir`.
-    # - A full calendar month is written to YYYY-MM-CESM.nc. A partial
-    #   month is written to YYYY-MM-CESM-DD-DD.nc.
+    # - A full calendar month is written to cesm-YYYYMM.nc. A partial
+    #   month is written to cesm-YYYYMM-DD-DD.nc.
     # - Appends the name of the written file to the array `outputs`, and
     #   sets the flag `failed` if the merge fails.
     [[ ${#files[@]} -eq 0 ]] && return
 
     if [[ "$first" == "$month-01" && "$last" == "$month_end" ]]; then
-        name="$month-CESM.nc"
+        name="cesm-$yyyymm.nc"
     else
-        name="$month-CESM-${first:8:2}-${last:8:2}.nc"
+        name="cesm-$yyyymm-${first:8:2}-${last:8:2}.nc"
     fi
 
     temporary="$output_dir/.$name.tmp.$$"
@@ -199,7 +200,7 @@ merge_days
 
 # Remove obsolete partial outputs after successful merging (eg. on retry).
 if (( failed == 0 && ${#outputs[@]} > 0 )); then
-    for old in "$output_dir/$month"-CESM-??-??.nc; do
+    for old in "$output_dir/cesm-$yyyymm"-??-??.nc; do
         [[ -f "$old" ]] || continue
         [[ " ${outputs[*]} " == *" ${old##*/} "* ]] || rm -f "$old"
     done

@@ -221,6 +221,7 @@ current="$start_date"
 
 while [[ ! "$current" > "$end_date" ]]; do
     month=${current:0:7}
+    yyyymm=${month//-/}
     last_day=$(date -u -d "$month-01 +1 month -1 day" +%F)
     [[ "$end_date" < "$last_day" ]] && last_day="$end_date"
 
@@ -229,8 +230,8 @@ while [[ ! "$current" > "$end_date" ]]; do
     # A finished calendar month does not need downloading again.
     if [[ "$current" == "$month-01" &&
           "$last_day" == "$(date -u -d "$month-01 +1 month -1 day" +%F)" &&
-          -s "$output_dir/$month-CESM.nc" ]]; then
-        echo "Already complete: $month-CESM.nc"
+          -s "$output_dir/cesm-$yyyymm.nc" ]]; then
+        echo "Already complete: cesm-$yyyymm.nc"
     else
         # Download the days of the month. The NCAR caches fail
         # sporadically, so missing days are retried a few times; wget -c
