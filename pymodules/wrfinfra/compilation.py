@@ -227,6 +227,20 @@ def prepare_scheduler_header(opts, config, which):
                 raise ValueError(msg)
             options[name] = value
 
+    # Read project name from environment if needed
+    try:
+        need_project = config["common"]["job-header-need-project-option"]
+    except KeyError:
+        need_project = False
+    else:
+        need_project = {"true": True, "false": False}[need_project.lower()]
+    if need_project:
+        option_name = config["common"]["job-header-project-option-name"]
+        try:
+            options[option_name] = os.environ["WRFINFRA_PROJECTNAME"]
+        except KeyError:
+            pass
+
     # Update options with command-line arguments
     for name, value in opts.scheduler_opt:
         options[name] = value

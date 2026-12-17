@@ -13,8 +13,6 @@
 #SBATCH --partition=zen16
 #SBATCH --mem=6G
 
-[[ -f ../header.txt ]] && cat ../header.txt
-
 #-------------#
 # Preparation #
 #-------------#
@@ -24,8 +22,9 @@ set -e
 
 # Load simulation parameters and common resources
 source ../simulation.conf
+[[ -f ${dir_infra}/run/commons/header.txt ]] && cat ${dir_infra}/run/commons/header.txt
 check_simulation_conf=yes
-source ../commons.bash
+source ${dir_infra}/run/commons/commons.bash
 
 submit_dir=$(pwd)
 
@@ -89,7 +88,7 @@ cp ${WPSDIR}/met_em.d* $SCRATCH/
 nudging_scale=1000000
 
 # Get values from namelist
-cp $submit_dir/../../pymodules/wrfinfra/namelist.py "$SCRATCH/"
+cp "${dir_infra}/pymodules/wrfinfra/namelist.py" "$SCRATCH/"
 wrf_dx=$($cmd_python -u \
            namelist.py \
            --namelist namelist.input \
@@ -258,7 +257,7 @@ echo " "
 echo "-------- $SLURM_JOB_NAME: run emission script --------"
 echo " "
 ANTHRO_EMS_DIR="$dir_shared_data/anthro_emissions/cams/"
-cp $submit_dir/cams2wrfchem.py $SCRATCH/
+cp "${dir_infra}/run/commons/real/cams2wrfchem.py" $SCRATCH/
 ${cmd_python} -u \
               cams2wrfchem.py \
               --start $(utc -d ${date_start} +%Y-%m-%d) \
