@@ -40,7 +40,8 @@ config = configparser.ConfigParser()
 config.read(os.path.join(generic.path_of_repo(), "env", f"{host}.config"))
 
 default_workdir = os.path.join(
-    config["data"]["shared-input-dir"],
+    config["default.locations"]["dir-shared"],
+    "input-data",
     "emissions",
     "anthro",
 )
