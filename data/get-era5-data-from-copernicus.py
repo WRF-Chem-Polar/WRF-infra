@@ -188,7 +188,7 @@ while loop_day <= end_date:
     # Retrieve data on pressure levels
     request["pressure_level"] = pressure_levels
     request["variable"] = variables_pressure_levels
-    filepath = os.path.join(dir_data_pl, f"{month}-{day}.grib")
+    filepath = os.path.join(dir_data_pl, f"{month}-{day}_pl.grib")
     if not os.path.lexists(filepath) or overwrite:
         print(f"    > Retrieving {filepath}...")
         client.retrieve(dataset_pressure_levels, request, filepath)
@@ -198,7 +198,7 @@ while loop_day <= end_date:
     # Retrieve single-level data
     request.pop("pressure_level")
     request["variable"] = variables_single_levels
-    filepath = os.path.join(dir_data_sfc, f"{month}-{day}.grib")
+    filepath = os.path.join(dir_data_sfc, f"{month}-{day}_sfc.grib")
     if not os.path.lexists(filepath) or overwrite:
         print(f"    > Retrieving {filepath}...")
         client.retrieve(dataset_single_levels, request, filepath)
